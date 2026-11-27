@@ -1,0 +1,49 @@
+# LAMMPS reactive curing input template (parameterized by auto_cure.py)
+units           real
+neigh_modify    delay 0 every 1 check yes
+
+atom_style      full
+bond_style      harmonic
+angle_style     harmonic
+dihedral_style  fourier
+pair_style      lj/long/coul/long long long 10.0
+pair_modify     mix arithmetic
+kspace_style    pppm/disp 1e-4
+kspace_modify   force/disp/real 1.0e-5
+kspace_modify   force/disp/kspace 2.0e-4
+kspace_modify   mix/disp geom
+special_bonds   amber
+
+boundary        p p p
+read_data       ${data_dir}/data.dih_${i}
+variable        br_map string "${map_dir}/"
+
+timestep        1.0
+
+molecule        mol1 ${br_map}preTop.txt
+molecule        mol2 ${br_map}postTop.txt
+molecule        mol3 ${br_map}2preTop.txt
+molecule        mol4 ${br_map}2postTop.txt
+
+fix 1 all bond/react stabilization yes grp_npt 0.5 &
+  react reaction1 all 1 0 ${r_primary} mol1 mol2 ${br_map}map_dihed1.txt stabilize_steps 60 &
+  react reaction2 all 1 0 ${r_secondary} mol3 mol4 ${br_map}map_dihed2.txt stabilize_steps 60
+fix 2 bond_react_MASTER_group temp/rescale 1 503 503 10 1
+fix 3 grp_npt_REACT npt temp 503.0 503.0 $(100*dt) aniso 1.0 1.0 $(1000*dt)
+
+variable numReactions equal "f_1[1] + f_1[2]"
+
+thermo 100
+thermo_style custom step temp press vol density f_1[1] f_1[2] v_numReactions pe ke epair ebond ecoul
+
+label check_stop
+run 500
+if "(${numReactions} >= ${target_reactions}) || ($(step) >= ${max_steps})" then "jump SELF stop"
+jump SELF check_stop
+
+label stop
+unfix 3
+fix 4 all npt temp 503.0 503.0 $(100*dt) aniso 1.0 1.0 $(1000*dt)
+run 10000
+
+write_data ${data_dir}/data.dih_${i+1} nofix

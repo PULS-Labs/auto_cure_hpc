@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auto-cure-hpc"
+version = "1.0.0"
+description = "Automated iterative LAMMPS fix bond/react curing and adaptive annealing workflow for epoxy-amine thermosets (Slurm/PBS)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [
+  { name = "Sampanna Pahi" },
+  { name = "Christian R. Wick" },
+  { name = "Ana-Sunčana Smith" },
+]
+keywords = ["LAMMPS", "bond/react", "thermosets", "epoxy", "molecular dynamics", "HPC", "Slurm", "PBS"]
+
+[project.scripts]
+auto-cure = "auto_cure_hpc.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+auto_cure_hpc = ["templates/*", "templates/bondreact_mapfiles/*"]
