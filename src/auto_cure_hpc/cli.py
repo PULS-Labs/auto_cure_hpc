@@ -38,8 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--amine-h-type", type=int, default=9, help="LAMMPS atom type for amine hydrogen (default: 9).")
     p_run.add_argument("--initial-nh", type=int, default=4000, help="Initial N-H bond count at 0% cure (default: 4000).")
     p_run.add_argument("--anneal-threshold", type=int, default=10_800, help="Curing walltime (s) above which extended 2 ns anneal is used.")
+    p_run.add_argument("--data-prefix", type=str, default="data.", help="Checkpoint filename prefix (default: 'data.', producing data.0, data.1, ...).")
     p_run.add_argument("--start-iteration", type=int, default=1, help="Starting odd iteration index (ignored when --resume is set).")
-    p_run.add_argument("--resume", action="store_true", help="Auto-detect latest data/data.dih_<k> checkpoint and resume.")
+    p_run.add_argument("--resume", action="store_true", help="Auto-detect latest data/<data-prefix><k> checkpoint and resume.")
     p_run.add_argument("--scheduler", choices=("slurm", "pbs"), default="slurm", help="HPC scheduler (default: slurm).")
     p_run.add_argument("--partition", type=str, default="singlenode", help="Slurm partition.")
     p_run.add_argument("--nodes", type=int, default=1, help="Compute nodes per job.")
@@ -58,6 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ann.add_argument("--iteration", type=int, required=True)
     p_ann.add_argument("--script-dir", type=Path, required=True)
     p_ann.add_argument("--data-dir", type=Path, required=True)
+    p_ann.add_argument("--data-prefix", type=str, default="data.")
     p_ann.add_argument("--tag", type=str, required=True)
 
     p_chk = sub.add_parser("check-cure", help="Compute cure fraction from a LAMMPS data checkpoint.")
@@ -82,6 +84,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             script_dir=args.script_dir,
             data_dir=args.data_dir,
             tag=args.tag,
+            data_prefix=args.data_prefix,
         )
         print(f"Rendered annealing input: {out}")
         return 0
@@ -111,6 +114,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         amine_h_type=args.amine_h_type,
         initial_nh=args.initial_nh,
         anneal_walltime_threshold_s=args.anneal_threshold,
+        data_prefix=args.data_prefix,
         start_iteration=args.start_iteration,
         resume=args.resume,
         scheduler=args.scheduler,

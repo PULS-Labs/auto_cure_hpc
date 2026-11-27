@@ -9,8 +9,6 @@ import re
 import subprocess
 from typing import Literal
 
-_CKPT_RE = re.compile(r"^data\.dih_(\d+)$")
-
 
 def default_template_dir() -> Path:
     """Return the path to the bundled LAMMPS templates directory."""
@@ -33,6 +31,7 @@ class CureConfig:
     amine_h_type: int = 9
     initial_nh: int = 4000
     anneal_walltime_threshold_s: int = 10_800
+    data_prefix: str = "data."
     start_iteration: int = 1
     resume: bool = False
     scheduler: str = "slurm"
@@ -48,8 +47,12 @@ class CureConfig:
     email: str | None = None
 
 
-def detect_latest_checkpoint(data_dir: Path) -> tuple[int, Literal["curing", "annealing"]]:
-    """Scan ``data_dir`` for non-empty ``data.dih_<k>`` checkpoints.
+def detect_latest_checkpoint(
+    data_dir: Path,
+    *,
+    data_prefix: str = "data.",
+) -> tuple[int, Literal["curing", "annealing"]]:
+    """Scan ``data_dir`` for non-empty ``<data_prefix><k>`` checkpoints (default ``data.<k>``).
 
     Returns ``(latest_k, next_stage)`` where even ``k`` means the next step is
     curing (iteration ``k + 1``) and odd ``k`` means the next step is annealing
@@ -58,15 +61,16 @@ def detect_latest_checkpoint(data_dir: Path) -> tuple[int, Literal["curing", "an
 
     if not data_dir.is_dir():
         raise FileNotFoundError(f"Data directory not found for --resume: {data_dir}")
+    pattern = re.compile(rf"^{re.escape(data_prefix)}(\d+)$")
     indices: list[int] = []
     for entry in data_dir.iterdir():
         if not entry.is_file() or entry.stat().st_size == 0:
             continue
-        match = _CKPT_RE.match(entry.name)
+        match = pattern.match(entry.name)
         if match:
             indices.append(int(match.group(1)))
     if not indices:
-        raise FileNotFoundError(f"No non-empty data.dih_<k> checkpoints found in {data_dir}")
+        raise FileNotFoundError(f"No non-empty {data_prefix}<k> checkpoints found in {data_dir}")
     latest = max(indices)
     next_stage: Literal["curing", "annealing"] = "curing" if (latest % 2 == 0) else "annealing"
     return latest, next_stage
@@ -148,6 +152,7 @@ def generate_curing_input(
             "i": str(iteration - 1),
             "i+1": str(iteration),
             "data_dir": str(data_dir),
+            "data_prefix": cfg.data_prefix,
             "map_dir": str(map_dir),
             "r_primary": f"{cfg.r_primary:g}",
             "r_secondary": f"{cfg.r_secondary:g}",
@@ -167,6 +172,7 @@ def generate_anneal_input(
     script_dir: Path,
     data_dir: Path,
     tag: str,
+    data_prefix: str = "data.",
 ) -> Path:
     """Write a single LAMMPS annealing input deck for ``iteration`` (reads ``i-1``, writes ``i``)."""
 
@@ -176,6 +182,7 @@ def generate_anneal_input(
             "i": str(iteration - 1),
             "i+1": str(iteration),
             "data_dir": str(data_dir),
+            "data_prefix": data_prefix,
         },
     )
     out_path = script_dir / f"anneal_{iteration}_{tag}.in"
@@ -254,7 +261,7 @@ def write_curing_batch_script(
     job_name = f"curing_{iteration}_{cfg.tag}"
     ext = "slurm" if cfg.scheduler == "slurm" else "pbs"
     log_file = log_dir / f"log.{job_name}"
-    out_data = data_dir / f"data.dih_{iteration}"
+    out_data = data_dir / f"{cfg.data_prefix}{iteration}"
 
     guard_block = ""
     check_block = ""
@@ -347,6 +354,7 @@ python3 -m auto_cure_hpc.cli render-anneal \\
     --iteration {anneal_iter} \\
     --script-dir "{script_dir}" \\
     --data-dir "{data_dir}" \\
+    --data-prefix "{cfg.data_prefix}" \\
     --tag "{cfg.tag}"
 
 {_mpi_cmd(cfg)} -in "{anneal_in}" > "{log_file}" 2>&1
@@ -399,7 +407,7 @@ def stage_or_submit_workflow(
 
     start_iter = cfg.start_iteration
     if cfg.resume:
-        latest_k, next_stage = detect_latest_checkpoint(data_dir)
+        latest_k, next_stage = detect_latest_checkpoint(data_dir, data_prefix=cfg.data_prefix)
         if next_stage == "annealing":
             # Finish the pending annealing step for odd checkpoint latest_k before starting full cycles
             walltime_file = script_dir / f"walltime_curing_{latest_k}_{cfg.tag}.txt"

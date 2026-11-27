@@ -40,20 +40,20 @@ def test_resume_from_even_and_odd_checkpoints(tmp_path: Path) -> None:
     wdir = tmp_path / "resume_even"
     ddir = wdir / "data"
     ddir.mkdir(parents=True)
-    (ddir / "data.dih_0").write_text("init\n")
-    (ddir / "data.dih_6").write_text("ckpt6\n")
+    (ddir / "data.0").write_text("init\n")
+    (ddir / "data.6").write_text("ckpt6\n")
     assert detect_latest_checkpoint(ddir) == (6, "curing")
     m_even = stage_or_submit_workflow(CureConfig(num_cycles=1, tag="t", resume=True), work_dir=wdir, dry_run=True)
     assert [(x["stage"], x["iteration"]) for x in m_even] == [("curing", "7"), ("annealing", "8")]
 
-    (ddir / "data.dih_7").write_text("ckpt7\n")
+    (ddir / "data.7").write_text("ckpt7\n")
     assert detect_latest_checkpoint(ddir) == (7, "annealing")
     m_odd = stage_or_submit_workflow(CureConfig(num_cycles=1, tag="t", resume=True), work_dir=wdir, dry_run=True)
     assert [(x["stage"], x["iteration"]) for x in m_odd] == [("annealing", "8"), ("curing", "9"), ("annealing", "10")]
 
 
 def test_compute_cure_and_marker_cli(tmp_path: Path) -> None:
-    data = tmp_path / "data.dih_1"
+    data = tmp_path / "data.1"
     data.write_text(
         "4 atoms\n2 bonds\n\nAtoms\n"
         "1 1 8 0.0 0.0 0.0 0.0\n"

@@ -13,20 +13,20 @@ This repository accompanies the manuscript:
 ```mermaid
 flowchart LR
     A["auto-cure run<br/>(login node, dry-run or --submit)"] --> B["Detect checkpoint (--resume)<br/>& render LAMMPS curing deck"]
-    B --> C["Curing Job i (Slurm / PBS)<br/>503 K until 200 rxns or 2 ns<br/>→ write data.dih_i + walltime"]
+    B --> C["Curing Job i (Slurm / PBS)<br/>503 K until 200 rxns or 2 ns<br/>→ write data.i + walltime"]
     C --> D{"Target cure reached?<br/>(--target-cure)"}
     D -- "Yes" --> Z["Write TARGET_REACHED<br/>& skip remaining jobs"]
     D -- "No" --> E{"Curing walltime<br/>> 3 h (10,800 s)?"}
     E -- "No (fast diffusion)" --> F["Standard Anneal (Job i+1)<br/>500 ps @ 800 K + 200 ps NPT @ 503 K"]
     E -- "Yes (diffusion-limited)" --> G["Extended Anneal (Job i+1)<br/>2 ns @ 800 K + 200 ps NPT @ 503 K"]
-    F --> H["Write data.dih_i+1<br/>→ trigger next curing cycle"]
+    F --> H["Write data.i+1<br/>→ trigger next curing cycle"]
     G --> H
 ```
 
 ## Key Features
 
 - **Adaptive high-temperature annealing:** Automatically switches from standard (`500 ps` at `800 K`) to extended (`2 ns` at `800 K`) annealing when curing wall time exceeds `--anneal-threshold` (default `10,800 s` = 3 h).
-- **Auto-resume (`--resume`):** Scans `data/data.dih_*` to detect the latest valid checkpoint (even index $\to$ next step is curing; odd index $\to$ next step is annealing) and chains the remaining cycles automatically.
+- **Auto-resume (`--resume`):** Scans `data/data.*` (configurable via `--data-prefix`, default `data.`) to detect the latest valid checkpoint (even index $\to$ next step is curing; odd index $\to$ next step is annealing) and chains the remaining cycles automatically.
 - **Target-cure early stop (`--target-cure`):** Runs a fast built-in N–H bond census (`auto-cure check-cure`) after each curing cycle; once $\chi \ge \chi_{\mathrm{target}}$ (e.g., `0.90`), writes a `TARGET_REACHED` marker so remaining queued jobs exit cleanly.
 - **Scheduler safety:** Never executes LAMMPS directly. Defaults to `--dry-run` (stages all decks and batch scripts without submitting); `--submit` chains jobs strictly through `sbatch` or `qsub` with verified compute-allocation guards (`SLURM_JOB_ID` / `PBS_JOBID`).
 
@@ -53,7 +53,7 @@ auto-cure run \
   --scheduler slurm \
   --work-dir ./run_3p1_2p8_P1
 
-# Resume automatically from the latest data/data.dih_* checkpoint and submit
+# Resume automatically from the latest data/data.* checkpoint and submit
 auto-cure run \
   --cycles 10 \
   --tag 3p1_2p8_P1 \
@@ -65,7 +65,7 @@ auto-cure run \
   --work-dir ./run_3p1_2p8_P1
 ```
 
-You can also invoke the top-level wrapper directly (`python3 auto_cure.py run ...`). Uncured DGEBA/4,4'-DDS initial configurations (`data.dih_0`) and force-field parameters follow our previously published dataset (<https://doi.org/10.5281/zenodo.5795936>).
+You can also invoke the top-level wrapper directly (`python3 auto_cure.py run ...`). Uncured DGEBA/4,4'-DDS initial configurations (`data.0`) and force-field parameters follow our previously published dataset (<https://doi.org/10.5281/zenodo.5795936>).
 
 ## License & Citation
 

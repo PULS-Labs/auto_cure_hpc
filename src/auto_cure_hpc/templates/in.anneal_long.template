@@ -15,7 +15,7 @@ kspace_modify   mix/disp geom
 special_bonds   amber
 
 boundary        p p p
-read_data       ${data_dir}/data.dih_${i}
+read_data       ${data_dir}/${data_prefix}${i}
 timestep        1.0
 
 thermo          100
@@ -37,4 +37,4 @@ fix             1 all npt temp 503.0 503.0 $(100*dt) aniso 1.0 1.0 $(1000*dt)
 run             200000
 unfix           1
 
-write_data      ${data_dir}/data.dih_${i+1} nofix
+write_data      ${data_dir}/${data_prefix}${i+1} nofix
