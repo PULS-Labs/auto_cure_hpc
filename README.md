@@ -4,7 +4,7 @@
 
 This repository accompanies the manuscript:
 
-> S. Pahi, C. R. Wick, and A.-S. Smith, *"Reaction Pathway Controls the Topology of a Polymer Network"*, *Macromolecules* (2026).
+> S. Pahi, C. R. Wick, and A.-S. Smith, *"Reaction Pathway Shapes the Topology of an Epoxy Network"*, *Macromolecules* (2026).
 
 ---
 

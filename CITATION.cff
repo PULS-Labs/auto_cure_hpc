@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use auto_cure_hpc in published research, please cite the accompanying manuscript."
 title: "auto_cure_hpc: Automated Iterative LAMMPS Curing and Adaptive Annealing Workflow"
-version: "1.0.0"
+version: "1.0.1"
 repository-code: "https://github.com/PULS-Labs/auto_cure_hpc"
 license: MIT
 authors:
@@ -13,7 +13,7 @@ authors:
     given-names: Ana-Sunčana
 preferred-citation:
   type: article
-  title: "Reaction Pathway Controls the Topology of a Polymer Network"
+  title: "Reaction Pathway Shapes the Topology of an Epoxy Network"
   authors:
     - family-names: Pahi
       given-names: Sampanna

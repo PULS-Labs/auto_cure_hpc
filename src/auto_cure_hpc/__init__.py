@@ -18,4 +18,4 @@ __all__ = [
     "stage_or_submit_workflow",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"

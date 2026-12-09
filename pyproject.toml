@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auto-cure-hpc"
-version = "1.0.0"
+version = "1.0.1"
 description = "Automated iterative LAMMPS fix bond/react curing and adaptive annealing workflow for epoxy-amine thermosets (Slurm/PBS)."
 readme = "README.md"
 requires-python = ">=3.10"
